@@ -63,3 +63,38 @@ class TestL10nBeMisReports(AccountTestInvoicingCommon):
     def test_balance_sheet_abridged(self):
         values = self._evaluate("new_mis_report_bs_m02_f")
         self.assertAlmostEqual(values["rub_20_58"], 1210.0)
+
+    def test_vat_declaration_grids(self):
+        """The VAT grids follow the l10n_be tax tags of Odoo 20 (unsigned names)."""
+        chart = self.env["account.chart.template"]
+        tax_out = chart.ref("attn_VAT-OUT-21-L")
+        tax_in = chart.ref("attn_VAT-IN-V81-21")
+        for move_type, price, tax in (
+            ("out_refund", 100.0, tax_out),
+            ("in_invoice", 500.0, tax_in),
+            ("in_refund", 50.0, tax_in),
+        ):
+            self._create_invoice_one_line(
+                move_type=move_type,
+                price_unit=price,
+                tax_ids=tax,
+                partner_id=self.partner_a,
+                invoice_date="2026-03-20",
+                post=True,
+            )
+        values = self._evaluate("mis_report_vat")
+        expected = {
+            "grid_03": 1000.0,
+            "grid_49": 100.0,
+            "grid_54": 210.0,
+            "grid_64": 21.0,
+            "grid_81": 450.0,
+            "grid_85": 50.0,
+            "grid_59": 105.0,
+            "grid_63": 10.5,
+            "grid_xx": 220.5,
+            "grid_yy": 126.0,
+            "grid_71": 94.5,
+        }
+        for name, amount in expected.items():
+            self.assertAlmostEqual(values[name], amount, msg=name)
