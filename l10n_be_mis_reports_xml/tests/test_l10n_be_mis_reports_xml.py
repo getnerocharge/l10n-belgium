@@ -70,3 +70,40 @@ class TestXMLReports(AccountTestInvoicingCommon):
         )
         with self.assertRaises(UserError):
             vat_wizard.generate_xml()
+
+    def test_xml_grids_as_accountant(self):
+        """An accountant without admin rights exports the grids of posted moves."""
+        tax_21 = self.env["account.chart.template"].ref("attn_VAT-OUT-21-L")
+        self._create_invoice_one_line(
+            price_unit=1000.0,
+            tax_ids=tax_21,
+            partner_id=self.partner_a,
+            invoice_date="2026-08-10",
+            post=True,
+        )
+        user = self.simple_accountman
+        self.assertFalse(user.has_group("base.group_system"))
+        instance = self.mr_instance.with_user(user)
+        vat_wizard = (
+            self.env["be.vat.declaration.wizard"]
+            .with_user(user)
+            .with_context(active_id=instance.id)
+            .create({"period": "quarter"})
+        )
+        self.assertTrue(vat_wizard.generate_xml())
+        xml, _format = (
+            self.env["ir.actions.report"]
+            .with_user(user)
+            ._render(
+                "l10n_be_mis_reports_xml.l10n_be_vat_declaration_xml_template",
+                vat_wizard.ids,
+            )
+        )
+        root = etree.fromstring(xml)
+        amounts = {
+            amount.get("GridNumber"): amount.text
+            for amount in root.iterfind("v:VATDeclaration/v:Data/v:Amount", NS)
+        }
+        self.assertEqual(amounts.get("3"), "1000.00")
+        self.assertEqual(amounts.get("54"), "210.00")
+        self.assertEqual(amounts.get("71"), "210.00")

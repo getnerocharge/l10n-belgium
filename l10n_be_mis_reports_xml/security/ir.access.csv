@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_be_vat_declaration_wizard,be.vat.declaration.wizard,be.vat.declaration.wizard,base.group_user,cru,
