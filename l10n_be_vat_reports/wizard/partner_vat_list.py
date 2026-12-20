@@ -21,7 +21,13 @@ class PartnerVATList(models.TransientModel):
         required=True,
         default=lambda _: str(date.today().year - 1),
     )
-    limit_amount = fields.Integer(required=True, default=250)
+    limit_amount = fields.Integer(
+        required=True,
+        default=250,
+        help="A client is listed when its turnover of the year, without VAT and net "
+        "of credit notes, is more than this amount (FOD Financien: 'meer dan 250 "
+        "euro (excl. btw)').",
+    )
     partner_ids = fields.Many2many(
         comodel_name="partner.vat.list.client",
         string="Clients",
@@ -95,7 +101,9 @@ class PartnerVATList(models.TransientModel):
         # in the sum.
         #
         # finally, a condition limits the result to partners having a belgian
-        # vat number and for which the turnover sum is at least limit_amount.
+        # vat number and for which the turnover sum is more than limit_amount
+        # ("meer dan 250 euro", FOD Financien and the Intervat help): a client
+        # at exactly 250.00 is not listed.
         query = """
 select
     rp.name,
@@ -144,8 +152,8 @@ left join (
     group by 1) as aml2 on
     aml2.partner_id = rp.id
 where
-    rp.vat ilike 'be%%' and
-    aml1.total_amount >= %(limit_amount)s
+    (rp.vat ilike 'be%%' or (rp.country_id = %(be_country_id)s and rp.vat ~ '^[0-9 .]+$')) and
+    aml1.total_amount > %(limit_amount)s
         """
         args = {
             "turnover_tags_ids": tuple(turnover_tags_ids),
@@ -154,6 +162,8 @@ where
             "date_to": date_to,
             "company_id": self.env.company.id,
             "limit_amount": self.limit_amount,
+            # a Belgian client whose VAT number lacks the BE prefix is listed too
+            "be_country_id": self.env.ref("base.be").id,
         }
         self.env.cr.execute(query, args)
         for seq, record in enumerate(self.env.cr.dictfetchall(), start=1):
@@ -161,9 +171,8 @@ where
             record["seq"] = seq
             partners |= partner_vat_list_client_model.create(record)
 
-        if not partners:
-            raise UserError(self.env._("No data found for the selected year."))
-
+        # No client above the limit: a nil listing (totals 0.00, no clients),
+        # which a taxable person must still be able to file.
         resource_id = self.env["ir.model.data"]._xmlid_to_res_id(
             "l10n_be_vat_reports.partner_vat_list_view_form_clients"
         )

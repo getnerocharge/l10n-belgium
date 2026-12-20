@@ -17,9 +17,10 @@ class TestVatReportsCommon(AccountTestInvoicingCommon):
         super().setUpClass()
         cls.env.user.group_ids |= cls.env.ref("account.group_account_user")
 
-    def _chart_tax(self, name):
+    @classmethod
+    def _chart_tax(cls, name):
         # 20.0: tax xml ids are no longer account.<company id>_<name> for every company.
-        return self.env["account.chart.template"].with_company(self.env.company).ref(name)
+        return cls.env["account.chart.template"].with_company(cls.env.company).ref(name)
 
     def _create_test_data(self, invoice_tax):
         company = self.env.company
