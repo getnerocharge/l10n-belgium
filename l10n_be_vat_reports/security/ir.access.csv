@@ -3,3 +3,7 @@ access_partner_vat_intra,partner.vat.intra,partner.vat.intra,account.group_accou
 access_partner_vat_list,partner.vat.list,partner.vat.list,account.group_account_user,cru,
 access_partner_vat_list_client,partner.vat.list.client,partner.vat.list.client,account.group_account_user,cru,
 access_vat_intra_client,vat.intra.client,vat.intra.client,account.group_account_user,cru,
+access_partner_vat_intra_manager,partner.vat.intra manager,partner.vat.intra,account.group_account_manager,cru,
+access_partner_vat_list_manager,partner.vat.list manager,partner.vat.list,account.group_account_manager,cru,
+access_partner_vat_list_client_manager,partner.vat.list.client manager,partner.vat.list.client,account.group_account_manager,cru,
+access_vat_intra_client_manager,vat.intra.client manager,vat.intra.client,account.group_account_manager,cru,

@@ -9,7 +9,7 @@
             <t t-foreach="docs" t-as="partner_vat_list">
                 <ns2:ClientListing
                     SequenceNumber="1"
-                    t-att-ClientsNbr="len(partner_vat_list.partner_ids)"
+                    t-att-ClientsNbr="str(len(partner_vat_list.partner_ids))"
                     t-att-DeclarantReference="partner_vat_list.declarant_reference"
                     t-att-TurnOverSum="'{:.2f}'.format(partner_vat_list.total_turnover)"
                     t-att-VATAmountSum="'{:.2f}'.format(partner_vat_list.total_vat)"
