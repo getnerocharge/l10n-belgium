@@ -8,7 +8,7 @@ from .common import TestVatReportsCommon
 
 class TestVatListing(TestVatReportsCommon):
     def _get_tax(self):
-        return self.env.ref(f"account.{self.env.company.id}_attn_VAT-OUT-21-S")
+        return self._chart_tax("attn_VAT-OUT-21-S")
 
     def setUp(self):
         super().setUp()

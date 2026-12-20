@@ -5,20 +5,25 @@ from lxml.etree import XML
 
 from odoo.fields import Command
 
-from odoo.addons.base.tests.common import BaseCommon
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
 
-class TestVatReportsCommon(BaseCommon):
+class TestVatReportsCommon(AccountTestInvoicingCommon):
+    # 20.0: a Belgian company of the test framework instead of base.demo_company_be, so the
+    # tests run without demo data, and as an accountant (security/ir.access.csv).
     @classmethod
+    @AccountTestInvoicingCommon.setup_country("be")
     def setUpClass(cls):
         super().setUpClass()
-        company = cls.env.ref("base.demo_company_be")
-        cls.env.user.company_id = company
-        cls.env.user.company_ids = [Command.set(company.ids)]
+        cls.env.user.group_ids |= cls.env.ref("account.group_account_user")
+
+    def _chart_tax(self, name):
+        # 20.0: tax xml ids are no longer account.<company id>_<name> for every company.
+        return self.env["account.chart.template"].with_company(self.env.company).ref(name)
 
     def _create_test_data(self, invoice_tax):
         company = self.env.company
-        company.partner_id.write({"vat": "PT999999990"})
+        company.partner_id.write({"vat": "BE0477472701"})
         self.partner = self.env["res.partner"].create(
             {
                 "name": "dummy customer",
@@ -43,16 +48,12 @@ class TestVatReportsCommon(BaseCommon):
                 "company_id": company.id,
                 "currency_id": self.env.ref("base.EUR").id,
                 "invoice_line_ids": [
-                    (
-                        0,
-                        0,
+                    Command.create(
                         {
                             "name": "Computer SC234",
                             "price_unit": 450.0,
                             "quantity": 1.0,
-                            "product_id": self.env.ref("product.product_product_3").id,
-                            "product_uom_id": self.env.ref("uom.product_uom_unit").id,
-                            "tax_ids": [(6, 0, [invoice_tax.id])],
+                            "tax_ids": [Command.set(invoice_tax.ids)],
                             "account_id": account_line.id,
                         },
                     )

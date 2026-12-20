@@ -2,6 +2,7 @@
 # Copyright 2018 ACSONE SA/NV
 # Copyright 2020 Coop IT Easy SC
 
+import re
 from datetime import date
 
 from odoo import api, fields, models
@@ -39,6 +40,13 @@ class PartnerVATList(models.TransientModel):
             vat_list.total_vat = round(
                 sum(p.vat_amount for p in vat_list.partner_ids), 2
             )
+
+    @api.model
+    def _fix_be_vat_number(self, vat):
+        """BE plus the digits, as Intervat wants it. res.partner.fix_eu_vat_number of
+        base_vat is gone in 20.0 (base_vat was merged into account)."""
+        vat = re.sub("[^A-Za-z0-9]", "", vat or "").upper()
+        return vat if vat.startswith("BE") else "BE" + vat
 
     def get_partners(self):
         self.ensure_one()
@@ -149,9 +157,7 @@ where
         }
         self.env.cr.execute(query, args)
         for seq, record in enumerate(self.env.cr.dictfetchall(), start=1):
-            record["vat"] = self.env["res.partner"].fix_eu_vat_number(
-                be_id, record["vat"]
-            )
+            record["vat"] = self._fix_be_vat_number(record["vat"])
             record["seq"] = seq
             partners |= partner_vat_list_client_model.create(record)
 

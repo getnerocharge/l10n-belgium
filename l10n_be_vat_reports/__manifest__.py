@@ -10,7 +10,7 @@
     "Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/l10n-belgium",
     "category": "Reporting",
-    "version": "18.0.1.0.0",
+    "version": "20.0.1.0.0",
     "license": "AGPL-3",
     "depends": [
         "l10n_be",
@@ -18,7 +18,7 @@
         "report_xml",
     ],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "reports/be_vat_client_listing_consignment.xml",
         "reports/be_vat_declarant.xml",
         "reports/be_vat_intra_consignment.xml",
