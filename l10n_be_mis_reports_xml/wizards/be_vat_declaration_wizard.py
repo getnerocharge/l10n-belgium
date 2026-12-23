@@ -87,7 +87,22 @@ class BeVATDeclarationWizard(models.TransientModel):
             for k, v in data.items()
             if k.startswith("grid") and v
         }
+        # Intervat wants grid 71 or 72 in every return. When both are zero (an empty
+        # period, or one where the VAT due and the deductible VAT cancel out), report
+        # grid 71 at 0.00, so the Data block is never empty.
+        if "grid_71" not in xml_data and "grid_72" not in xml_data:
+            xml_data["grid_71"] = "0.00"
         return xml_data
+
+    @api.model
+    def _xml_grid_numbers(self):
+        """Grids of the periodic VAT return, in the order of the XML, as the two-digit
+        suffix of the MIS KPI names (grid_00 ... grid_88). Grid 91 is a wizard field."""
+        return [
+            "00", "01", "02", "03", "44", "45", "46", "47", "48", "49",
+            "54", "55", "56", "57", "59", "61", "62", "63", "64", "71",
+            "72", "81", "82", "83", "84", "85", "86", "87", "88",
+        ]  # fmt: skip
 
     def compute_declarant_reference(self):
         return self.env["ir.sequence"].next_by_code("be.vat.declaration.declarant")
