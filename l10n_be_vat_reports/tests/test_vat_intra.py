@@ -14,6 +14,12 @@ class TestVatIntra(TestVatReportsCommon):
     def setUp(self):
         super().setUp()
         self._create_test_data(self._get_tax())
+        # 20.0: an intra-EU client has a VAT number of another member state; the export
+        # is checked against the Intervat schema, which refuses a Belgian one.
+        self.partner.write(
+            {"vat": "FR23334175221", "country_id": self.env.ref("base.fr").id}
+        )
+        self.env.flush_all()  # get_partners reads the VAT number with SQL
 
     def test_xml_list(self):
         wizard = self.env["partner.vat.intra"].create(

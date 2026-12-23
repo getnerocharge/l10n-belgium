@@ -1,6 +1,7 @@
 # Copyright 2026 Nero Charge BV
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
+from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import tagged
 
@@ -177,3 +178,37 @@ class TestVatListingAmounts(TestVatReportsCommon):
         self.assertEqual((node.get("ClientsNbr"), node.get("TurnOverSum"), node.get("VATAmountSum")), ("0", "0.00", "0.00"))
         self.assertFalse(xml.xpath("//ns2:Client", namespaces=NS))
         self.assertEqual(xml.xpath("//ns2:Period", namespaces=NS)[0].text, "2029")
+
+    def test_broken_files_refused(self):
+        """A listing that breaks its Intervat schema is refused with the schema and the
+        reason: here a client without a VAT number, and an intracom client without a code."""
+        listing = b"""<ClientListingConsignment xmlns="http://www.minfin.fgov.be/ClientListingConsignment"
+ xmlns:common="http://www.minfin.fgov.be/InputCommon" ClientListingsNbr="1">
+<ClientListing SequenceNumber="1" ClientsNbr="1" DeclarantReference="1" TurnOverSum="300.00" VATAmountSum="63.00">
+<Declarant><common:VATNumber>0417497106</common:VATNumber><common:Name>Nero</common:Name>
+<common:Street>Straat 1</common:Street><common:PostCode>2000</common:PostCode>
+<common:City>Antwerpen</common:City><common:CountryCode>BE</common:CountryCode>
+<common:EmailAddress>a@b.be</common:EmailAddress><common:Phone>032000000</common:Phone></Declarant>
+<Period>2027</Period>
+<Client SequenceNumber="1"><TurnOver>300.00</TurnOver><VATAmount>63.00</VATAmount></Client>
+</ClientListing></ClientListingConsignment>"""
+        check = self.env["ir.actions.report"]._check_intervat_xsd
+        with self.assertRaises(UserError) as error:
+            check(listing, "l10n_be_vat_reports/schemas/NewLK-in_v0_9.xsd")
+        self.assertIn("Intervat schema NewLK-in_v0_9.xsd", str(error.exception))
+        self.assertIn("CompanyVATNumber", str(error.exception))
+
+        intra = b"""<IntraConsignment xmlns="http://www.minfin.fgov.be/IntraConsignment"
+ xmlns:common="http://www.minfin.fgov.be/InputCommon" IntraListingsNbr="1">
+<IntraListing SequenceNumber="1" ClientsNbr="1" DeclarantReference="1" AmountSum="450.00">
+<Declarant><common:VATNumber>0417497106</common:VATNumber><common:Name>Nero</common:Name>
+<common:Street>Straat 1</common:Street><common:PostCode>2000</common:PostCode>
+<common:City>Antwerpen</common:City><common:CountryCode>BE</common:CountryCode>
+<common:EmailAddress>a@b.be</common:EmailAddress><common:Phone>032000000</common:Phone></Declarant>
+<Period><Year>2027</Year></Period>
+<IntraClient SequenceNumber="1"><CompanyVATNumber issuedBy="FR">23334175221</CompanyVATNumber>
+<Amount>450.00</Amount></IntraClient>
+</IntraListing></IntraConsignment>"""
+        with self.assertRaises(UserError) as error:
+            check(intra, "l10n_be_vat_reports/schemas/NewICO-in_v0_9.xsd")
+        self.assertIn("Intervat schema NewICO-in_v0_9.xsd", str(error.exception))
